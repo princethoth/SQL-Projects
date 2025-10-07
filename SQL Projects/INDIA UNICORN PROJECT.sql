@@ -1,0 +1,76 @@
+SELECT *
+FROM union_startup;
+
+CREATE TABLE union_startup1
+LIKE union_startup;
+
+INSERT union_startup1
+SELECT *
+FROM union_startup;
+
+SELECT *
+FROM union_startup1;
+
+SELECT `STARTUP NAME`, INDUSTRY, `FOUNDING YEAR`,
+COUNT(*) AS duplicate_count
+FROM union_startup1
+GROUP BY `STARTUP NAME`, INDUSTRY, `FOUNDING YEAR`
+HAVING COUNT(*) >1;
+
+SELECT `FOUNDING YEAR`,
+COUNT(*) AS Unicorn_Count
+FROM union_startup1
+GROUP BY `FOUNDING YEAR`
+ORDER BY `FOUNDING YEAR` ASC;
+
+SELECT INDUSTRY,
+	COUNT(*) AS Unicorn_count
+FROM union_startup1
+WHERE CAST(`FOUNDING YEAR` AS UNSIGNED) >= YEAR(CURDATE()) -10
+GROUP BY INDUSTRY
+ORDER BY Unicorn_count DESC
+LIMIT 3;
+
+SELECT 
+    INDUSTRY,
+    `FOUNDING YEAR`,
+    CONCAT('$',
+	ROUND( AVG(
+		CASE
+		WHEN `CURRENT VALUATION` LIKE '%Billion%' THEN 
+        CAST(REPLACE(REPLACE(`CURRENT VALUATION`, '$', ''), ' Billion', '') AS DECIMAL(10,2))
+END
+	),
+	2
+	),
+	' Billion') AS avg_valuation_billions
+FROM union_startup1
+GROUP BY INDUSTRY, `FOUNDING YEAR`
+ORDER BY `FOUNDING YEAR`, INDUSTRY;
+
+SELECT INDUSTRY, `STATUS`,
+COUNT(*) AS Unicorn_Count
+FROM union_startup1
+GROUP BY INDUSTRY, `STATUS`
+ORDER BY 3 DESC;
+
+SELECT `FOUNDING YEAR`, 
+	COUNT(*) AS Unicorn_count
+FROM union_startup1
+GROUP BY `FOUNDING YEAR`
+ORDER BY Unicorn_count DESC
+LIMIT 1;
+
+WITH top_year AS (
+	SELECT `FOUNDING YEAR`
+    FROM union_startup1
+    GROUP BY `FOUNDING YEAR`
+    ORDER BY COUNT(*) DESC
+    LIMIT 1
+    )
+SELECT t.`FOUNDING YEAR`, t.INDUSTRY, COUNT(*) AS Unicorn_count
+FROM union_startup1 t
+JOIN top_year y ON t.`FOUNDING YEAR` = y.`FOUNDING YEAR`
+GROUP BY t.`FOUNDING YEAR`, t.INDUSTRY
+ORDER BY Unicorn_count DESC;
+    
